@@ -3,8 +3,20 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>x402-news-wire — pay-per-query global news monitoring for AI agents</title>
-<meta name="description" content="Global news query service over GDELT — article sets, timelines, and delta pulses, per query Paid per request in USDC on Base or Solana via x402.">
+<title>x402-news-wire: pay-per-call global news search over GDELT for AI agents</title>
+<meta name="description" content="x402-news-wire is an x402-paid HTTP service for news search and new-article polling over GDELT. Agents pay $0.003 per query or $0.002 per pulse in USDC on Solana or Base.">
+<link rel="canonical" href="https://nirholas.github.io/x402-news-wire/">
+<meta property="og:type" content="website">
+<meta property="og:site_name" content="x402-news-wire">
+<meta property="og:title" content="x402-news-wire: pay-per-call global news search over GDELT for AI agents">
+<meta property="og:description" content="x402-news-wire is an x402-paid HTTP service for news search and new-article polling over GDELT. Agents pay $0.003 per query or $0.002 per pulse in USDC on Solana or Base.">
+<meta property="og:url" content="https://nirholas.github.io/x402-news-wire/">
+<meta property="og:image" content="https://nirholas.github.io/x402-news-wire/og.svg">
+<link rel="icon" href="favicon.svg" type="image/svg+xml">
+<meta name="twitter:card" content="summary">
+<meta name="twitter:title" content="x402-news-wire: pay-per-call global news search over GDELT for AI agents">
+<meta name="twitter:description" content="x402-news-wire is an x402-paid HTTP service for news search and new-article polling over GDELT. Agents pay $0.003 per query or $0.002 per pulse in USDC on Solana or Base.">
+<script type="application/ld+json">{"@context": "https://schema.org", "@type": "SoftwareSourceCode", "name": "x402-news-wire", "description": "x402-news-wire is an x402-paid HTTP service for news search and new-article polling over GDELT. Agents pay $0.003 per query or $0.002 per pulse in USDC on Solana or Base.", "codeRepository": "https://github.com/nirholas/x402-news-wire", "url": "https://nirholas.github.io/x402-news-wire/", "programmingLanguage": "TypeScript", "license": "https://www.apache.org/licenses/LICENSE-2.0", "author": {"@type": "Person", "name": "nirholas", "url": "https://github.com/nirholas"}}</script>
 <style>
   :root {
     --accent: #0052ff;
@@ -91,7 +103,7 @@ npm run dev</code></pre>
 
   <section>
     <h2>Two rails, one price</h2>
-    <p>The 402 challenge advertises both. Your client picks whichever it can sign.</p>
+    <p>The 402 challenge advertises both. Your client picks whichever it can sign. Defaults differ: Base is the <code>base-sepolia</code> testnet, but Solana is <strong>mainnet</strong> unless <code>SOLANA_NETWORK=devnet</code>, so a Solana payment to an unmodified server is real USDC. The data is live GDELT, no key.</p>
     <div class="rails">
       <div class="rail">
         <h3>USDC on Base</h3>
@@ -158,9 +170,9 @@ const artifact = await res.json(); // purchased artifact, in-response</code></pr
     <ul class="links">
       <li><a href="https://github.com/nirholas/x402-news-wire">Source on GitHub</a></li>
       <li><a href="tutorial.md">Full tutorial</a> · <a href="api.md">API reference</a> · <a href="agents.md">For AI agents</a></li>
-      <li><a href="https://github.com/nirholas/x402-news-wire/blob/main/skill.md">skill.md</a> — the agent-facing skill file</li>
-      <li><a href="https://github.com/nirholas/x402-news-wire/blob/main/public/.well-known/x402">/.well-known/x402</a> — discovery manifest (also served live by the app)</li>
-      <li><a href="https://github.com/nirholas/x402-news-wire/blob/main/openapi.json">openapi.json</a> — OpenAPI 3.1</li>
+      <li><a href="https://github.com/nirholas/x402-news-wire/blob/main/skill.md">skill.md</a>: the agent-facing skill file</li>
+      <li><a href="https://github.com/nirholas/x402-news-wire/blob/main/public/.well-known/x402">/.well-known/x402</a>: discovery manifest (also served live by the app)</li>
+      <li><a href="https://github.com/nirholas/x402-news-wire/blob/main/openapi.json">openapi.json</a>: OpenAPI 3.1</li>
       <li><a href="https://x402.org">x402 protocol</a> · <a href="https://x402scan.com">x402scan</a></li>
     </ul>
   </section>

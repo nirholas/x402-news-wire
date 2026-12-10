@@ -1,7 +1,7 @@
 {
   "name": "x402-news-wire",
   "version": "0.1.0",
-  "description": "Global news query service over GDELT — article sets, timelines, and delta pulses, per query",
+  "description": "x402-paid global news search and new-article polling over GDELT, for AI agents, in USDC on Solana or Base",
   "license": "Apache-2.0",
   "author": "nirholas <nichxbt@gmail.com>",
   "type": "module",
@@ -30,7 +30,12 @@
     "timeline",
     "delta",
     "osint",
-    "current-events"
+    "current-events",
+    "typescript",
+    "express",
+    "nodejs",
+    "x402-protocol",
+    "agent-payments"
   ],
   "scripts": {
     "dev": "tsx src/server.ts",

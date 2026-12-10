@@ -1,20 +1,19 @@
 # x402-news-wire
 
-> Global news query service over GDELT: article sets, coverage timelines, and delta pulses, paid per query with x402: USDC on Base or Solana.
-
-x402-news-wire is an open-source repository by nirholas, part of the three.ws ecosystem.
+> x402-news-wire is an Express service that sells worldwide news search ($0.003) and new-article polling ($0.002) from the GDELT DOC 2.0 API to AI agents over x402, paid per call in USDC on Solana or Base.
 
 ## Docs
 
 - [README](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md): install, usage and reference
-- [Why x402 for this](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#why-x402-for-this)
-- [Quickstart](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#quickstart)
 - [API](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#api)
-- [How x402 works](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#how-x402-works)
-- [Real backend / API keys](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#real-backend-api-keys)
+- [How the payment works](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#how-the-payment-works)
+- [Which network is live](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#which-network-is-live)
+- [Data source and limits](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#data-source-and-limits)
+- [FAQ](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#faq)
 - [For AI agents](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#for-ai-agents)
 - [Docs](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#docs)
 - [Support](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#support)
+- [License](https://github.com/nirholas/x402-news-wire/blob/HEAD/README.md#license)
 - [AGENTS.md](https://github.com/nirholas/x402-news-wire/blob/HEAD/AGENTS.md): guidance for coding agents
 - [Full text for LLMs](https://github.com/nirholas/x402-news-wire/blob/HEAD/llms-full.txt): the README inlined
 
