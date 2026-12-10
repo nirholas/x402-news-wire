@@ -33,11 +33,17 @@ import { PaymentPayloadSchema, type PaymentPayload, type PaymentRequirements } f
 export const DEFAULT_EVM_PAY_TO = "0x40252CFDF8B20Ed757D61ff157719F33Ec332402";
 export const DEFAULT_SOLANA_PAY_TO = "WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW";
 
-/** The x402.org facilitator's Solana fee-payer (sponsors the SOL network fee). */
-const DEFAULT_SOLANA_FEE_PAYER = "CKPKJWNdJEqa81x7CkZ14BVPiY6y16Sxs7owznqtWYp5";
-
 export type EvmNetwork = "base" | "base-sepolia";
 export type SolanaNetwork = "solana" | "solana-devnet";
+
+/**
+ * The PayAI facilitator's Solana fee payers (they sponsor the SOL network fee),
+ * from https://facilitator.payai.network/supported.
+ */
+const DEFAULT_SOLANA_FEE_PAYER: Record<SolanaNetwork, string> = {
+  solana: "CjNFTjvBhbJJd2B5ePPMHRLx1ELZpa8dwQgGL727eKww",
+  "solana-devnet": "2wKupLR9q6wXYppw8Gr2NvWxKBUqm4PPJKkQfoxHDBg4",
+};
 
 /** Canonical USDC contract / mint per network. */
 const USDC_ASSET: Record<EvmNetwork | SolanaNetwork, string> = {
@@ -81,21 +87,26 @@ export type RoutePrices = Record<string, RouteSpec | string>;
 const EVM_NETWORK = (process.env.NETWORK ?? "base-sepolia") as EvmNetwork;
 const SOLANA_NETWORK: SolanaNetwork =
   (process.env.SOLANA_NETWORK ?? "mainnet-beta") === "devnet" ? "solana-devnet" : "solana";
+// One facilitator per rail: x402.org settles only base-sepolia and solana-devnet,
+// so the Solana rail (mainnet by default) defaults to PayAI, which supports both
+// `solana` and `solana-devnet`. If you change SOLANA_FACILITATOR_URL, also set
+// SOLANA_FEE_PAYER to the fee payer that facilitator advertises.
 const FACILITATOR_URL = (process.env.FACILITATOR_URL ??
   "https://x402.org/facilitator") as `${string}://${string}`;
+const SOLANA_FACILITATOR_URL = (process.env.SOLANA_FACILITATOR_URL ??
+  "https://facilitator.payai.network") as `${string}://${string}`;
 export const SOLANA_RPC_URL =
   process.env.SOLANA_RPC_URL ?? "https://api.mainnet-beta.solana.com";
 
 const EVM_PAY_TO = process.env.PAY_TO_ADDRESS?.trim() || DEFAULT_EVM_PAY_TO;
 const SOLANA_PAY_TO = process.env.SOLANA_PAY_TO_ADDRESS?.trim() || DEFAULT_SOLANA_PAY_TO;
-const SOLANA_FEE_PAYER = process.env.SOLANA_FEE_PAYER?.trim() || DEFAULT_SOLANA_FEE_PAYER;
+const SOLANA_FEE_PAYER = process.env.SOLANA_FEE_PAYER?.trim() || DEFAULT_SOLANA_FEE_PAYER[SOLANA_NETWORK];
 
 const evmEnabled = /^0x[0-9a-fA-F]{40}$/.test(EVM_PAY_TO);
 const solanaEnabled = /^[1-9A-HJ-NP-Za-km-z]{32,44}$/.test(SOLANA_PAY_TO) && !!SOLANA_FEE_PAYER;
 
-const { verify: facilitatorVerify, settle: facilitatorSettle } = useFacilitator({
-  url: FACILITATOR_URL,
-});
+const evmFacilitator = useFacilitator({ url: FACILITATOR_URL });
+const solanaFacilitator = useFacilitator({ url: SOLANA_FACILITATOR_URL });
 
 // ---------------------------------------------------------------------------
 // Helpers
@@ -203,6 +214,10 @@ export function facilitatorUrl(): string {
   return FACILITATOR_URL;
 }
 
+export function solanaFacilitatorUrl(): string {
+  return SOLANA_FACILITATOR_URL;
+}
+
 /** True when the operator has not set their own receive addresses. */
 export function usingSuiteDefaultPayTo(): boolean {
   return EVM_PAY_TO === DEFAULT_EVM_PAY_TO && SOLANA_PAY_TO === DEFAULT_SOLANA_PAY_TO;
@@ -275,7 +290,10 @@ export function paywall(routePrices: RoutePrices, cfg: PaywallConfig): RequestHa
       return;
     }
 
-    // ---- verify + settle (same facilitator handles EVM and Solana) ----
+    // ---- verify + settle through the facilitator that serves the chosen rail ----
+    const { verify: facilitatorVerify, settle: facilitatorSettle } = requirement.network.startsWith("solana")
+      ? solanaFacilitator
+      : evmFacilitator;
     try {
       const verification = await facilitatorVerify(payload, requirement);
       if (!verification.isValid) {

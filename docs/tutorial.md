@@ -56,7 +56,7 @@ x402-news-wire v0.1.0 listening on :4022
   payment rails:
     EVM     base-sepolia  USDC → 0x40252CFDF8B20Ed757D61ff157719F33Ec332402
     Solana  solana         USDC → WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW
-  facilitator: https://x402.org/facilitator
+  facilitator: https://x402.org/facilitator (EVM), https://facilitator.payai.network (Solana)
   paid routes:
     GET /query                   $0.003
     GET /pulse                   $0.002
@@ -200,8 +200,11 @@ SOLANA_NETWORK=mainnet-beta
 SOLANA_PAY_TO_ADDRESS=YourRealSolanaAddress
 SOLANA_RPC_URL=https://your-dedicated-rpc.example.com
 
-# A facilitator that settles on the networks you accept
-FACILITATOR_URL=https://x402.org/facilitator
+# Facilitators. x402.org settles base-sepolia (and solana-devnet) only, so for
+# Base mainnet point the EVM rail at one that supports `base`. The Solana rail
+# already defaults to PayAI, which settles Solana mainnet.
+FACILITATOR_URL=https://facilitator.payai.network
+SOLANA_FACILITATOR_URL=https://facilitator.payai.network
 ```
 
 Then run `npm run build && npm start`. Nothing else changes: the same routes,

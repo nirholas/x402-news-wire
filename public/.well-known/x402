@@ -10,6 +10,7 @@
   "payment": {
     "note": "Pay in USDC on Base or Solana — your client picks the rail.",
     "facilitator": "https://x402.org/facilitator",
+    "solanaFacilitator": "https://facilitator.payai.network",
     "rails": [
       {
         "rail": "evm",

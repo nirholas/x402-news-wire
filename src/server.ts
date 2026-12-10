@@ -12,6 +12,7 @@ import { fileURLToPath } from "node:url";
 import express from "express";
 import {
   facilitatorUrl,
+  solanaFacilitatorUrl,
   paywall,
   rails,
   solanaCheckoutRouter,
@@ -88,6 +89,7 @@ app.get("/", (req, res) => {
       protocol: "x402",
       note: "Pay in USDC on Base or Solana — your client picks the rail.",
       facilitator: facilitatorUrl(),
+      solanaFacilitator: solanaFacilitatorUrl(),
       rails: rails(),
     },
     backend: {
@@ -123,7 +125,7 @@ app.get("/health", (_req, res) => {
   res.json({ status: "ok", uptime: process.uptime() });
 });
 
-/** Map an upstream failure onto an honest HTTP status. Nothing settles on 4xx/5xx. */
+/** Map an upstream failure onto an honest HTTP status. The paywall has already settled by now, so the caller is charged even on 4xx/5xx. */
 function sendUpstreamError(res: express.Response, err: unknown): void {
   if (err instanceof GdeltThrottledError) {
     res.setHeader("Retry-After", String(err.retryAfterSeconds));
@@ -226,7 +228,7 @@ app.listen(port, () => {
       `    ${rail.rail === "evm" ? "EVM   " : "Solana"}  ${rail.network.padEnd(14)} ${rail.asset} → ${rail.payTo}`,
     );
   }
-  console.log(`  facilitator: ${facilitatorUrl()}`);
+  console.log(`  facilitator: ${facilitatorUrl()} (EVM), ${solanaFacilitatorUrl()} (Solana)`);
   if (usingSuiteDefaultPayTo()) {
     console.log(
       "  note:        using suite default payTo — set PAY_TO_ADDRESS/SOLANA_PAY_TO_ADDRESS to receive funds yourself",
