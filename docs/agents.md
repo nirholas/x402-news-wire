@@ -70,7 +70,7 @@ hits a 402 cold has everything it needs to construct a valid call without readin
 any documentation.
 
 **Protocol version.** v1 clients (`x402-fetch`, `x402-axios` 1.x) send an
-`PAYMENT-SIGNATURE` header; this server answers that with a 402 asking for
+`X-PAYMENT` header; this server answers that with a 402 asking for
 `PAYMENT-SIGNATURE`. Use a v2 client such as `@x402/fetch`.
 
 **EVM path.** Sign an EIP-3009 `transferWithAuthorization`. Entirely
