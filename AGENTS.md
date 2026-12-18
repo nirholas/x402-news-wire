@@ -13,7 +13,7 @@ x402-news-wire is an Express (TypeScript, ESM) service that puts the keyless GDE
 ## Repository layout
 
 - `src/server.ts`: Express app, paid routes and prices, request validation, free routes (`/`, `/health`, `/skill.md`, `/openapi.json`).
-- `src/payments.ts`: dual-rail x402 paywall. Builds the 402 `accepts` array, then verifies and settles through one facilitator per rail (`FACILITATOR_URL` for EVM, `SOLANA_FACILITATOR_URL` for Solana). Solana defaults to mainnet, Base to `base-sepolia`.
+- `src/payments.ts`: dual-rail x402 v2 paywall. Builds the 402 challenge, verifies the payment, runs the route, and settles only if the route answered below 400. `src/x402.ts` is the shared protocol layer (headers, CAIP-2 networks, facilitator client) on the official `@x402/*` packages. One facilitator (`FACILITATOR_URL`) settles both rails. Base defaults to Base Sepolia and Solana follows it (Devnet).
 - `src/service.ts`: GDELT client. Calls are serialized at least `GDELT_MIN_GAP_MS` (5100 ms) apart; throttles surface as `GdeltThrottledError` (503).
 - `src/schemas.ts`: output schemas advertised in the 402 body.
 - `public/`: files the app serves (`index.html`, `openapi.json`, `.well-known/x402`). `docs/` is the separate GitHub Pages site (legacy build from `main:/docs`).
@@ -29,8 +29,8 @@ cp .env.example .env   # optional, every value has a default
 
 ## Rules specific to this repo
 
-- The paywall settles payment before the route handler runs, so 400, 502 and 503 responses are charged. Keep the docs saying so unless you move validation ahead of settlement.
-- Keep `.env.example`, `skill.md`, `docs/` and `public/.well-known/x402` in step when you change a facilitator, network or fee payer. x402.org does not settle Solana mainnet, which is why the Solana rail defaults to PayAI.
+- The paywall settles payment only after the route handler answers below 400, so 400, 502 and 503 responses are not charged. Keep the docs saying so.
+- Keep `.env.example`, `skill.md`, `docs/` and `public/.well-known/x402` in step when you change a facilitator or network. x402.org settles only Base Sepolia and Solana Devnet, which is why a mainnet server defaults to PayAI. `/.well-known/x402` is served with the live rails.
 - Do not lower `GDELT_MIN_GAP_MS` defaults: GDELT throttles to about one request per 5 seconds per IP.
 - There is no test suite. Verify with `npm run typecheck` and a live probe (`PORT=4099 npm run dev`, then `curl -i "localhost:4099/query?q=test"`).
 

@@ -7,17 +7,19 @@ All paid routes return the purchased artifact in the **200 response body**.
 
 ## Payment
 
-Every paid route answers an unpaid request with **402** and an `accepts` array
-holding both rails:
+The service speaks x402 v2. Every paid route answers an unpaid request with
+**402** and the `PaymentRequired` object (base64 in the `PAYMENT-REQUIRED` header
+and as the JSON body). Its `accepts` array holds both rails, with CAIP-2 networks:
 
 | Rail | Network | Asset | payTo |
 |------|---------|-------|-------|
-| EVM | `base-sepolia` (`base` on mainnet) | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` |
-| Solana | `solana` (`solana-devnet` on devnet) | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` |
+| EVM | `eip155:84532` Base Sepolia (`eip155:8453` Base on mainnet) | USDC | `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` |
+| Solana | `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` Devnet (`solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` on mainnet) | USDC | `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW` |
 
-Prices are quoted in USDC base units (6 decimals) as `maxAmountRequired`.
-On success the response carries `X-PAYMENT-RESPONSE`: base64 JSON with
-`{ success, rail, network, transaction, payer, amount, asset }`.
+Prices are quoted in USDC atomic units (6 decimals) as `amount`. Pay by
+retrying with the base64 `PaymentPayload` in `PAYMENT-SIGNATURE`. The payment is
+settled only if the route answers below 400; the response then carries
+`PAYMENT-RESPONSE`: base64 JSON with `{ success, transaction, network, payer }`.
 
 ---
 
@@ -39,7 +41,7 @@ On success the response carries `X-PAYMENT-RESPONSE`: base64 JSON with
 ### Example request
 
 ```bash
-curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4022/query?q=semiconductor%20export%20controls&timespan=3d&maxRecords=25"
+curl -s -H "PAYMENT-SIGNATURE: <base64 payload>" "http://localhost:4022/query?q=semiconductor%20export%20controls&timespan=3d&maxRecords=25"
 ```
 
 ### Response `200 application/json`
@@ -113,7 +115,7 @@ curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4022/query?q=semicond
 | 400 | `invalid_max_records` | `maxRecords` outside 1…75. Nothing settled. |
 | 503 | `gdelt_throttled` | GDELT rate-limited this server after retries. Nothing settled. |
 | 502 | `upstream_error` | GDELT rejected the query or timed out. Nothing settled. |
-| 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
+| 402 | — | No or invalid `PAYMENT-SIGNATURE`. Body carries `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
 ---
@@ -133,7 +135,7 @@ curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4022/query?q=semicond
 ### Example request
 
 ```bash
-curl -s -H "X-PAYMENT: <base64 payload>" "http://localhost:4022/pulse?q=semiconductor%20export%20controls&cursor=20260806T000000Z&maxRecords=50"
+curl -s -H "PAYMENT-SIGNATURE: <base64 payload>" "http://localhost:4022/pulse?q=semiconductor%20export%20controls&cursor=20260806T000000Z&maxRecords=50"
 ```
 
 ### Response `200 application/json`
@@ -181,7 +183,7 @@ This is the pay-per-poll route: each paid call returns a real delta, not a subsc
 | 400 | `invalid_cursor` | Cursor is neither `YYYYMMDDHHMMSS` nor ISO-8601. Nothing settled. |
 | 503 | `gdelt_throttled` | GDELT rate-limited this server after retries. Nothing settled. |
 | 502 | `upstream_error` | GDELT failed or timed out. Nothing settled. |
-| 402 | — | No or invalid `X-PAYMENT`. Body carries `accepts` with both rails. |
+| 402 | — | No or invalid `PAYMENT-SIGNATURE`. Body carries `accepts` with both rails. |
 | 502 | `upstream_error` | The upstream data source failed or timed out. |
 
 

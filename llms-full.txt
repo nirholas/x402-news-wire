@@ -19,7 +19,7 @@ See the price without a wallet:
 
 ```bash
 curl -s "http://localhost:4022/query?q=semiconductor%20export%20controls&timespan=3d&maxRecords=25" | jq .accepts
-# HTTP 402, accepts: [ USDC on base-sepolia, USDC on solana ]
+# HTTP 402, accepts: [ USDC on eip155:84532 (Base Sepolia), USDC on solana:EtWTRABZ… (Solana Devnet) ]
 ```
 
 Buy it from an agent (a Base Sepolia wallet holding test USDC from https://faucet.circle.com):
@@ -36,7 +36,7 @@ Requires Node `^22.20.0 || >=24.5.0`. The news data is real (live GDELT, no key)
 |-------|-------|-------------------|
 | `GET /query` | **$0.003** | Matching articles (title, URL, domain, language, source country, seen date) and a coverage-volume timeline. Query: `q` (required), `timespan` (GDELT syntax, default `3d`), `maxRecords` (1 to 75, default 25), `sourceLang`, `sourceCountry`, `timeline` (`false` skips the timeline). |
 | `GET /pulse` | **$0.002** | Articles GDELT indexed since your `cursor`, a `nextCursor` for the following poll, `newArticleCount` and a `truncated` flag. Query: `q`, `cursor` (both required; `YYYYMMDDHHMMSS` or ISO-8601), `maxRecords` (1 to 75, default 50). |
-| `GET /` | free | Service metadata, prices, active rails and facilitators, upstream status. Browsers get the landing page. |
+| `GET /` | free | Service metadata, prices, active rails and facilitator, upstream status. Browsers get the landing page. |
 | `GET /health` | free | Liveness probe |
 | `GET /.well-known/x402` | free | Machine-readable discovery manifest |
 | `GET /skill.md`, `GET /openapi.json` | free | Agent skill card and OpenAPI 3.1 spec |
@@ -45,23 +45,25 @@ Full reference: [docs/api.md](docs/api.md) and [openapi.json](openapi.json).
 
 ## How the payment works
 
-1. **402.** A paid route called without payment replies HTTP 402 with `x402Version: 1` and an `accepts` array holding both rails: scheme `exact`, the price in USDC base units (`3000` for $0.003), and `payTo`.
-2. **Sign.** On Solana the client signs an SPL `transferChecked` whose fee payer is the facilitator's sponsor account, so the buyer needs USDC only and no SOL. On Base it signs an EIP-3009 USDC authorization.
-3. **Settle.** The client retries with an `X-PAYMENT` header. The server verifies, then settles, through the facilitator for that rail, and only then runs the handler.
-4. **200.** The artifact is in the body and the receipt is in `X-PAYMENT-RESPONSE`.
+1. **402.** The service speaks x402 v2. A paid route called without payment replies HTTP 402 with the `PaymentRequired` object in the `PAYMENT-REQUIRED` header (base64) and as the JSON body. Its `accepts` array holds both rails: scheme `exact`, a CAIP-2 network id, the price in USDC atomic units in `amount` (`3000` for $0.003), and `payTo`.
+2. **Sign.** On Solana the client signs an SPL `transferChecked` whose fee payer is the facilitator's fee payer (read from its `/supported` list), so the buyer needs USDC only and no SOL. On Base it signs an EIP-3009 USDC authorization.
+3. **Verify.** The client retries with a `PAYMENT-SIGNATURE` header. The server verifies the payment with the facilitator, then runs the handler.
+4. **Settle, then 200.** The payment is settled only if the handler answered below 400. The artifact is in the body and the receipt is in `PAYMENT-RESPONSE`.
 
-Because settlement comes before the handler, a call that then fails with 400 (bad `maxRecords`, missing `cursor`), 502 or 503 (GDELT unavailable or throttled) has already been charged. Check your parameters before paying.
+A call that fails with 400 (bad `maxRecords`, missing `cursor`), 502 or 503 (GDELT unavailable or throttled) is not charged. If settlement itself fails, you get a 402 instead of the artifact.
 
 ## Which network is live
 
-The two rails do not default the same way.
+Both rails default to testnets, and the Solana rail follows the Base rail.
 
-| Rail | Default network | Facilitator | Switch with |
-|------|-----------------|-------------|-------------|
-| Solana | `solana` (**mainnet**; `solana-devnet` only when `SOLANA_NETWORK=devnet`) | `https://facilitator.payai.network` (`SOLANA_FACILITATOR_URL`) | `SOLANA_NETWORK`, `SOLANA_PAY_TO_ADDRESS`, `SOLANA_FEE_PAYER` |
-| Base | `base-sepolia` (testnet; `base` when `NETWORK=base`) | `https://x402.org/facilitator` (`FACILITATOR_URL`) | `NETWORK`, `PAY_TO_ADDRESS` |
+| Rail | Default network | Switch with |
+|------|-----------------|-------------|
+| Base | `eip155:84532` (Base Sepolia) | `NETWORK=base` (or `eip155:8453`) for Base mainnet, `PAY_TO_ADDRESS` |
+| Solana | follows `NETWORK`: `solana:EtWTRABZaYq6iMfeYKouRu166VU2xqa1` (Devnet) with Base Sepolia, `solana:5eykt4UsFv8P8NJdTREpY1vzqKqZKvdp` (mainnet) with Base | `SOLANA_NETWORK=devnet` or `mainnet-beta` (or a CAIP-2 id), `SOLANA_PAY_TO_ADDRESS` |
 
-With the shipped `.env.example`, a Solana payment is real USDC sent to the Suite's public receive address `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW`, and a Base payment is test USDC sent to `0x40252CFDF8B20Ed757D61ff157719F33Ec332402`. Set `SOLANA_NETWORK=devnet` for a testnet-only run, and set both `*_PAY_TO_ADDRESS` variables to be paid yourself. The x402.org facilitator settles only `base-sepolia` and `solana-devnet`, which is why the Solana rail uses PayAI by default; for Base mainnet also set `FACILITATOR_URL` to a facilitator that supports `base`.
+One facilitator, `FACILITATOR_URL`, settles both rails. It defaults to `https://x402.org/facilitator` when both rails are testnets (it settles only Base Sepolia and Solana Devnet) and to `https://facilitator.payai.network` otherwise (free, no key, settles Base and Solana mainnet). At startup the server reads the facilitator's `/supported` list and leaves out any rail it cannot settle, with a log line. The Solana fee payer comes from that list too.
+
+With the shipped `.env.example`, both rails take test USDC, sent to the Suite's public receive addresses `0x40252CFDF8B20Ed757D61ff157719F33Ec332402` and `WwwuGbqHrwF5RG89KhUbmRWEvjnRH9k5kVM5p7T3WwW`. Set `NETWORK=base` for real USDC on Base and Solana mainnet, and set both `*_PAY_TO_ADDRESS` variables to be paid yourself. `GET /.well-known/x402` lists the rails the running server accepts.
 
 ## Data source and limits
 
@@ -82,10 +84,10 @@ Real. Both routes call the live GDELT DOC 2.0 API and nothing is fixture data. W
 Call `/pulse?q=...&cursor=<time>` and pass back the `nextCursor` it returns on each later poll. `nextCursor` is set 60 seconds behind now so articles still being indexed are not skipped. If `truncated` is true there were at least `maxRecords` new articles, so poll again sooner or raise `maxRecords`.
 
 ### Which chains and wallets work?
-USDC on Solana (mainnet by default) through the PayAI facilitator, and USDC on Base (Base Sepolia by default) through x402.org. Any client that speaks x402 `exact` works, for example `x402-fetch` as used in `examples/agent-client.ts`.
+USDC on Base (Base Sepolia by default) and USDC on Solana (Devnet by default; mainnet when `NETWORK=base`), through one facilitator. Any client that speaks x402 v2 `exact` works, for example `@x402/fetch` as used in `examples/agent-client.ts`. v1 clients (`x402-fetch` 1.x) are refused with a 402 that asks for `PAYMENT-SIGNATURE`.
 
 ### Do I pay if the request fails?
-Yes, once it passes the paywall. The server settles the payment before it validates the query or calls GDELT, so a 400, 502 or 503 still costs the price of the call.
+No. The server verifies the payment, runs the query, and settles only if the answer is below 400. A 400, 502 or 503 is not charged.
 
 ### Why is a query slow?
 GDELT rate-limits by IP, so the service spaces upstream calls at least 5.1 seconds apart and serializes them. A query with a timeline needs two calls. Use `timeline=false` for the article list only.
